@@ -28,7 +28,7 @@ function update_script() {
   check_container_storage
   check_container_resources
   if [[ ! -x /opt/smtp2graph/smtp2graph || ! -f /etc/systemd/system/smtp2graph.service ]]; then
-    msg_error "No ${APP} Installation Found!"
+    msg_error "No SMTP2Graph installation found"
     exit 1
   fi
   if check_for_gh_release "smtp2graph" "SMTP2Graph/SMTP2Graph"; then
