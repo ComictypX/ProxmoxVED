@@ -2,7 +2,7 @@
 
 # Copyright (c) 2021-2026 community-scripts ORG
 # Author: MickLesk (CanbiZ)
-# License: MIT | https://github.com/community-scripts/ProxmoxVED/raw/main/LICENSE
+# License: MIT | https://github.com/community-scripts/DevScripts/raw/main/LICENSE
 # Source: https://github.com/hakwerk/labca
 
 source /dev/stdin <<<"$FUNCTIONS_FILE_PATH"
@@ -14,10 +14,11 @@ network_check
 update_os
 
 LABCA_STEP_CA_LOCAL="no"
-LABCA_STEP_CA_DB_MODE=""
+LABCA_DB_CONN='""'
 
 if [[ -f /etc/step-ca/config/ca.json ]]; then
-  LABCA_STEP_CA_DB_MODE="$(step_ca_db_mode /etc/step-ca/config/ca.json || true)"
+  ensure_dependencies jq
+  LABCA_STEP_CA_DB_MODE="$(jq -r '.db.type // "" | ascii_downcase' /etc/step-ca/config/ca.json || true)"
   case "$LABCA_STEP_CA_DB_MODE" in
   mysql)
     LABCA_STEP_CA_LOCAL="yes"
@@ -32,40 +33,15 @@ if [[ -f /etc/step-ca/config/ca.json ]]; then
     msg_warn "LabCA standalone requires a MySQL/MariaDB-backed step-ca instance."
     ;;
   esac
-else
-  LABCA_INSTALL_STEP_CA="${LABCA_INSTALL_STEP_CA:-}"
-  if [[ -z "$LABCA_INSTALL_STEP_CA" ]]; then
-    if prompt_confirm "Install a local MariaDB-backed step-ca in this same LXC for LabCA?" "n" 60; then
-      LABCA_INSTALL_STEP_CA="yes"
-    else
-      LABCA_INSTALL_STEP_CA="no"
-    fi
+elif [[ "${var_labca_install_step_ca:-no}" == "yes" ]]; then
+  if [[ -z "${STEP_CA_FUNCTIONS:-}" ]]; then
+    msg_error "The step-ca setup functions were not provided for LabCA"
+    exit 1
   fi
-
-  case "${LABCA_INSTALL_STEP_CA,,}" in
-  y | yes | true | 1)
-    STEP_CA_DB_MODE="mysql"
-    STEP_CA_INSTALL_STEP_BADGER="no"
-    setup_step_ca
-    LABCA_STEP_CA_LOCAL="yes"
-    LABCA_STEP_CA_DB_MODE="mysql"
-    if [[ -n "${MARIADB_DB_PASS:-}" ]]; then
-      msg_info "Local step-ca Database"
-      echo -e "${TAB}${GATEWAY}${BGN}Host: 127.0.0.1${CL}"
-      echo -e "${TAB}${GATEWAY}${BGN}Port: 3306${CL}"
-      echo -e "${TAB}${GATEWAY}${BGN}Database: ${MARIADB_DB_NAME}${CL}"
-      echo -e "${TAB}${GATEWAY}${BGN}Username: ${MARIADB_DB_USER}${CL}"
-      echo -e "${TAB}${GATEWAY}${BGN}Password: ${MARIADB_DB_PASS}${CL}"
-      msg_ok "Displayed local step-ca Database"
-    fi
-    ;;
-  n | no | false | 0)
-    msg_warn "Skipping local step-ca installation. Configure LabCA with an external MySQL/MariaDB-backed step-ca on first access."
-    ;;
-  *)
-    msg_warn "Invalid LABCA_INSTALL_STEP_CA value '${LABCA_INSTALL_STEP_CA}', skipping local step-ca installation."
-    ;;
-  esac
+  source /dev/stdin <<<"$STEP_CA_FUNCTIONS"
+  STEP_CA_DB_MODE="mysql" setup_step_ca
+  LABCA_STEP_CA_LOCAL="yes"
+  LABCA_DB_CONN="$(jq -Rn --arg conn "${MARIADB_DB_USER}:${MARIADB_DB_PASS}@tcp(127.0.0.1:3306)/${MARIADB_DB_NAME}?parseTime=true" '$conn')"
 fi
 
 fetch_and_deploy_gh_release "labca-gui" "hakwerk/labca" "binary"
@@ -73,18 +49,16 @@ fetch_and_deploy_gh_release "labca-gui" "hakwerk/labca" "binary"
 msg_info "Configuring LabCA"
 mkdir -p /etc/labca
 if [[ ! -f /etc/labca/config.json ]]; then
-  LABCA_DB_CONN=""
-  if [[ "$LABCA_STEP_CA_LOCAL" == "yes" && -n "${MARIADB_DB_PASS:-}" ]]; then
-    LABCA_DB_CONN="${MARIADB_DB_USER}:${MARIADB_DB_PASS}@tcp(127.0.0.1:3306)/${MARIADB_DB_NAME}?parseTime=true"
-  fi
-  cat <<EOF >/etc/labca/config.json
+  (
+    umask 077
+    cat <<EOF >/etc/labca/config.json
 {
   "backend": "step-ca",
   "config": {
     "complete": false
   },
   "db": {
-    "conn": "${LABCA_DB_CONN}",
+    "conn": ${LABCA_DB_CONN},
     "type": "mysql"
   },
   "keys": {
@@ -101,24 +75,23 @@ if [[ ! -f /etc/labca/config.json ]]; then
   "standalone": true
 }
 EOF
+  )
 fi
 msg_ok "Configured LabCA"
 
 msg_info "Creating Service"
 LABCA_SERVICE_AFTER="network-online.target"
-LABCA_SERVICE_WANTS="network-online.target"
 LABCA_SERVICE_REQUIRES=""
 if [[ "$LABCA_STEP_CA_LOCAL" == "yes" ]]; then
-  LABCA_SERVICE_AFTER="network-online.target step-ca.service mariadb.service"
-  LABCA_SERVICE_WANTS="network-online.target step-ca.service"
-  LABCA_SERVICE_REQUIRES="Requires=step-ca.service mariadb.service"
+  LABCA_SERVICE_AFTER="network-online.target step-ca.service"
+  LABCA_SERVICE_REQUIRES="Requires=step-ca.service"
 fi
 
 cat <<EOF >/etc/systemd/system/labca.service
 [Unit]
 Description=LabCA GUI Service
 After=${LABCA_SERVICE_AFTER}
-Wants=${LABCA_SERVICE_WANTS}
+Wants=network-online.target
 ${LABCA_SERVICE_REQUIRES}
 StartLimitIntervalSec=30
 StartLimitBurst=3

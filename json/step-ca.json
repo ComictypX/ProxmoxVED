@@ -8,10 +8,17 @@
   "type": "ct",
   "updateable": true,
   "privileged": false,
-  "has_arm": false,
   "interface_port": 443,
   "documentation": "https://smallstep.com/docs/step-ca/",
   "website": "https://smallstep.com/certificates/",
+  "repository": "https://github.com/smallstep/certificates",
+  "architectures": [
+    "amd64",
+    "arm64"
+  ],
+  "platforms": [
+    "pve"
+  ],
   "logo": "https://cdn.jsdelivr.net/gh/selfhst/icons@main/webp/step-ca.webp",
   "description": "step-ca is a private certificate authority and ACME server from Smallstep.",
   "install_methods": [
@@ -34,12 +41,20 @@
   },
   "notes": [
     {
-      "text": "The installer can use either the default BadgerDB backend or a MariaDB backend.",
+      "text": "Select mysql to set up MariaDB for LabCA. Existing BadgerDB installations keep their database on update.",
       "type": "info"
-    },
+    }
+  ],
+  "app_vars": [
     {
-      "text": "LabCA standalone requires step-ca to be installed with a MySQL/MariaDB backend.",
-      "type": "warning"
+      "name": "var_step_ca_db_mode",
+      "label": "Database backend",
+      "type": "select",
+      "default": "badger",
+      "options": [
+        "badger",
+        "mysql"
+      ]
     }
   ]
 }

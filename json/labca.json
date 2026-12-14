@@ -8,10 +8,17 @@
   "type": "ct",
   "updateable": true,
   "privileged": false,
-  "has_arm": false,
   "interface_port": 3000,
   "documentation": "https://github.com/hakwerk/labca",
   "website": "https://github.com/hakwerk/labca",
+  "repository": "https://github.com/hakwerk/labca",
+  "architectures": [
+    "amd64",
+    "arm64"
+  ],
+  "platforms": [
+    "pve"
+  ],
   "logo": "https://cdn.jsdelivr.net/gh/selfhst/icons@main/webp/labca.webp",
   "description": "LabCA is a standalone web GUI for managing ACME certificate authorities like step-ca, providing dashboard, certificate overview, and admin management.",
   "install_methods": [
@@ -34,24 +41,24 @@
   },
   "notes": [
     {
-      "text": "On first access, you will be prompted to create an admin account and configure the database connection to your step-ca instance.",
+      "text": "On first access, create an admin account and configure the connection to your step-ca database.",
       "type": "info"
     },
     {
-      "text": "The installer can optionally install a MariaDB-backed step-ca service in the same LXC container.",
+      "text": "For a locally installed step-ca, read the database credentials from /root/step-ca.creds.",
       "type": "info"
     },
     {
-      "text": "By default, the installer creates a LabCA-only container with 1 CPU, 512MB RAM, and 2GB disk. If local step-ca is accepted, the CT script uses 2 CPU, 1024MB RAM, and 8GB disk.",
-      "type": "info"
-    },
-    {
-      "text": "When the installer creates the local step-ca database, the generated MariaDB credentials are written to /root/step-ca.creds and displayed during installation.",
-      "type": "info"
-    },
-    {
-      "text": "LabCA standalone requires a MySQL/MariaDB-backed step-ca instance. BadgerDB-backed step-ca installations are not compatible and are not migrated automatically.",
+      "text": "LabCA standalone requires a MySQL/MariaDB-backed step-ca.",
       "type": "warning"
+    }
+  ],
+  "app_vars": [
+    {
+      "name": "var_labca_install_step_ca",
+      "label": "Install a local MariaDB-backed step-ca",
+      "type": "boolean",
+      "default": "no"
     }
   ]
 }

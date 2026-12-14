@@ -1,0 +1,51 @@
+{
+  "name": "Lore",
+  "slug": "lore",
+  "categories": [
+    20
+  ],
+  "date_created": "2026-07-24",
+  "type": "ct",
+  "platforms": ["pve"],
+  "updateable": true,
+  "privileged": false,
+  "architectures": ["amd64"],
+  "interface_port": 41337,
+  "documentation": "https://epicgames.github.io/lore/",
+  "website": "https://epicgames.github.io/lore/",
+  "repository": "https://github.com/EpicGames/lore",
+  "logo": "https://cdn.jsdelivr.net/gh/selfhst/icons@main/webp/lore.webp",
+  "description": "Lore is Epic Games' open-source, centralized, self-hostable version control server. Teams push to, clone from, and resolve conflicts through the loreserver endpoint over QUIC and gRPC, backed by durable local-disk storage.",
+  "install_methods": [
+    {
+      "type": "default",
+      "script": "ct/lore.sh",
+      "config_path": "/opt/lore/local.toml",
+      "resources": {
+        "cpu": 2,
+        "ram": 2048,
+        "hdd": 20,
+        "os": "Debian",
+        "version": "13"
+      }
+    }
+  ],
+  "default_credentials": {
+    "username": null,
+    "password": null
+  },
+  "notes": [
+    {
+      "text": "Authentication is off, so anyone who reaches port 41337 can connect. Set up JWT verification under [server.auth.jwk] in /opt/lore/local.toml before exposing it.",
+      "type": "warning"
+    },
+    {
+      "text": "Developers connect with the lore client CLI on port 41337 (TCP and UDP) and must trust the self-signed certificate in /etc/ssl/lore.",
+      "type": "info"
+    },
+    {
+      "text": "Lore is pre-1.0, so its on-disk format may still change between versions.",
+      "type": "warning"
+    }
+  ]
+}
