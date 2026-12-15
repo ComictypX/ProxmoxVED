@@ -97,6 +97,12 @@ systemctl daemon-reload
 # Do not enable or start an unconfigured SMTP relay.
 msg_ok "Created Service (not enabled; configuration required)"
 
+if systemctl is-active --quiet postfix.service || systemctl is-enabled --quiet postfix.service; then
+  msg_info "Freeing port 25 for SMTP2Graph"
+  systemctl disable --now postfix.service
+  msg_ok "Stopped and disabled Postfix"
+fi
+
 motd_ssh
 customize
 cleanup_lxc
